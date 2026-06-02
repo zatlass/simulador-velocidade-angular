@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="pt-BR" class="dark">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Simulador Cinemático 3D - XYZ</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <script>
+            tailwind.config = {
+                darkMode: "class",
+                theme: {
+                    extend: {
+                        colors: {
+                            brand: {
+                                dark: "#090d16",
+                                cardDark: "#111827",
+                            },
+                        },
+                    },
+                },
+            };
+        </script>
+        <!-- Importando Three.js e OrbitControls -->
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+        <style>
+            @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap");
+            body {
+                font-family: "Plus Jakarta Sans", sans-serif;
+                background-color: #090d16;
+            }
+            #canvas-container {
+                width: 100%;
+                height: 520px;
+                cursor: grab;
+            }
+            #canvas-container:active {
+                cursor: grabbing;
+            }
+            /* Custom scrollbar para a tabela */
+            ::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            ::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            ::-webkit-scrollbar-thumb {
+                background: #374151;
+                border-radius: 4px;
+            }
+        </style>
+    </head>
+    <body class="text-slate-100 min-h-screen p-4 md:p-8">
+        <div class="max-w-7xl mx-auto">
+            <!-- Cabeçalho -->
+            <header
+                class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 border-b border-slate-800 pb-6"
+            >
+                <div>
+                    <h1
+                        class="text-3xl font-extrabold tracking-tight text-white flex items-center gap-3"
+                    >
+                        Velocidade angular de um corpo rígido
+                        <span
+                            class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-900/40 text-blue-400 border border-blue-800"
+                        >
+                            Mecânica Clássica
+                        </span>
+                    </h1>
+
+                    <p class="text-slate-400 mt-1.5 text-sm md:text-base">
+                        Simulação interativa nos planos XYZ
+                    </p>
+                </div>
+
+                <div class="flex items-center self-end sm:self-center">
+                    <p class="mr-5">
+                        Feito por Davi Lemos de Souza
+                    </p>
+                        <a href="https://github.com/zatlass" target="_blank" rel="noopener noreferrer"
+                           class="text-slate-400 hover:text-white bg-slate-900/60 hover:bg-slate-800/80 p-2 rounded-xl border border-slate-800 hover:border-slate-700 transition-all shadow-sm flex items-center gap-2 group text-sm font-medium"
+                           title="Ver perfil no GitHub">
+                            <svg class="w-5 h-5 transition-transform group-hover:scale-105" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.008.069-.008 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd" />
+                            </svg>
+                            <span class="hidden md:inline text-xs font-semibold tracking-wide">GitHub</span>
+                        </a>
+                    </d iv>
+
+            </header>
+
+            <!-- Grade de Layout Principal -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Coluna Esquerda: O Renderizador 3D -->
+                <div
+                    class="lg:col-span-7 flex flex-col bg-brand-cardDark rounded-2xl shadow-2xl border border-slate-800 overflow-hidden relative"
+                >
+                    <!-- Barra superior do Card 3D -->
+                    <div
+                        class="px-5 py-4 border-b border-slate-800/60 flex justify-between items-center bg-slate-900/40"
+                    >
+                        <span
+                            class="text-sm font-bold text-slate-300 flex items-center gap-2"
+                        >
+                            <span
+                                class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"
+                            ></span>
+                            Visualização Tridimensional (WebGL)
+                        </span>
+                        <button
+                            id="resetCamBtn"
+                            class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-1.5 px-2 rounded-lg transition-all"
+                        >
+                            Resetar Câmera (Z de Frente)
+                        </button>
+                    </div>
+
+                    <div id="canvas-container" class="relative"></div>
+
+                    <!-- Legenda sobreposta no 3D com design refinado -->
+                    <div
+                        class="absolute bottom-4 left-4 bg-brand-cardDark/95 p-4 rounded-xl shadow-md border border-slate-800 text-xs pointer-events-none max-w-xs backdrop-blur-md"
+                    >
+                        <div class="grid grid-cols-1 gap-1.5">
+
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-1 rounded bg-red-500"></span>
+                                <span class="text-slate-400"
+                                    ><b class="text-slate-200">Eixo X:</b>
+                                    Horizontal (Vermelho)</span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-1 rounded bg-emerald-500"></span>
+                                <span class="text-slate-400"
+                                    ><b class="text-slate-200">Eixo Y:</b>
+                                    Vertical (Verde)</span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-1 rounded bg-blue-500"></span>
+                                <span class="text-slate-400"
+                                    ><b class="text-slate-200">Eixo Z:</b>
+                                    Para Fora (Azul)</span>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita: Controles e Painéis -->
+                <div class="lg:col-span-5 flex flex-col gap-6">
+                    <!-- Card de Controles do Sistema -->
+                    <div
+                        class="bg-brand-cardDark p-3 rounded-2xl shadow-xl border border-slate-800"
+                    >
+                        <h2
+                            class="text-lg font-bold text-white pb-3 mb-5 border-b border-slate-800/80 flex items-center gap-2"
+                        >
+                            <svg
+                                class="w-5 h-5 text-blue-500"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
+                                ></path>
+                            </svg>
+                            Parâmetros Globais
+                        </h2>
+
+                        <div class="mb-5">
+                            <div class="flex justify-between items-center mb-2">
+                                <label
+                                    class="text-sm font-semibold text-slate-300"
+                                >
+                                    Velocidade Angular (&omega;)
+                                </label>
+                                <span
+                                    class="font-mono text-sm font-bold text-blue-400 bg-blue-950/50 px-2.5 py-1 rounded-lg"
+                                >
+                                    <span id="omegaDisplay">1.0</span> rad/s
+                                </span>
+                            </div>
+                            <input
+                                type="range"
+                                id="omegaSlider"
+                                min="-5"
+                                max="5"
+                                step="0.1"
+                                value="1"
+                                class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                            />
+                            <div
+                                class="flex justify-between text-[11px] text-slate-500 mt-2 font-medium"
+                            >
+                                <span>&larr; Anti-horário</span>
+                                <span>Parado (0)</span>
+                                <span>Horário &rarr;</span>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3">
+                            <button
+                                id="togglePlayBtn"
+                                class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-md shadow-blue-500/10 hover:shadow-blue-500/20 active:scale-[0.98] text-sm"
+                            >
+                                Pausar Simulação
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card de Gerenciamento de Pontos -->
+                    <div
+                        class="bg-brand-cardDark p-6 rounded-2xl shadow-xl border border-slate-800 flex-1 flex flex-col"
+                    >
+                        <div
+                            class="flex justify-between items-center border-b border-slate-800/80 pb-3 mb-4"
+                        >
+                            <h2
+                                class="text-lg font-bold text-white flex items-center gap-2"
+                            >
+                                <svg
+                                    class="w-5 h-5 text-emerald-500"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        stroke-width="2"
+                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
+                                    ></path>
+                                </svg>
+                                Pontos Analisados
+                            </h2>
+                            <button
+                                id="addPointBtn"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-3.5 rounded-xl transition-all shadow-sm shadow-emerald-500/10 active:scale-[0.98]"
+                            >
+                                + Add Ponto
+                            </button>
+                        </div>
+
+                        <div class="overflow-x-auto flex-1">
+                            <table
+                                class="w-full text-sm text-left border-collapse"
+                            >
+                                <thead>
+                                    <tr
+                                        class="text-[11px] font-bold tracking-wider text-slate-500 uppercase border-b border-slate-800"
+                                    >
+                                        <th class="pb-3 pr-2">ID</th>
+                                        <th class="pb-3 px-2 w-1/2">
+                                            Raio de Órbita (r)
+                                        </th>
+                                        <th class="pb-3 px-2 text-right">
+                                            Velocidade (v)
+                                        </th>
+                                        <th class="pb-3 pl-2 text-center">
+                                            Ação
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody
+                                    id="pointsTableBody"
+                                    class="divide-y divide-slate-800/40"
+                                >
+                                    <!-- Preenchido dinamicamente -->
+                                </tbody>
+                            </table>
+                            <div
+                                id="noPointsWarning"
+                                class="hidden text-center py-10 text-slate-500 text-sm font-medium"
+                            >
+                                Nenhum ponto de análise ativo no momento.<br />Clique
+                                em "+ Add Ponto" para criar um!
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // --- VARIÁVEIS DE ESTADO DA SIMULAÇÃO ---
+            let isPlaying = true;
+            let omega = 1.0;
+            let currentAngle = 0;
+            let lastTime = 0;
+            const VECTOR_SCALE = 1.3;
+            let pointCounter = 3;
+
+            // Pontos iniciais
+            let pointsData = [
+                {
+                    id: "P1",
+                    r: 4,
+                    color: 0xef4444,
+                    colorHex: "#ef4444",
+                    offsetAngle: 0,
+                },
+                {
+                    id: "P2",
+                    r: 4,
+                    color: 0x3b82f6,
+                    colorHex: "#3b82f6",
+                    offsetAngle: Math.PI * 0.66,
+                },
+                {
+                    id: "P3",
+                    r: 4,
+                    color: 0x10b981,
+                    colorHex: "#10b981",
+                    offsetAngle: Math.PI * 1.33,
+                },
+            ];
+
+            // --- CONFIGURAÇÃO THREE.JS (Padrão: Y = Cima, X = Direita, Z = Fora) ---
+            THREE.Object3D.DefaultUp.set(0, 1, 0); // Y aponta para cima
+
+            const container = document.getElementById("canvas-container");
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090d16); // Modo escuro padrão
+
+            const camera = new THREE.PerspectiveCamera(
+                45,
+                container.clientWidth / container.clientHeight,
+                0.1,
+                1000,
+            );
+
+            // Define a câmera olhando de frente para o plano XY (Z saindo em direção à tela)
+            function alignCameraToZ() {
+                camera.position.set(20, 5, 40);
+                if (controls) {
+                    controls.target.set(0, 0, 0);
+                    controls.update();
+                }
+            }
+
+            const renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                powerPreference: "high-performance",
+            });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            const controls = new THREE.OrbitControls(
+                camera,
+                renderer.domElement,
+            );
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI; // Permite rotação livre ao redor do espaço 3D
+
+            // Ajusta câmera inicialmente
+            alignCameraToZ();
+
+            // Iluminação tridimensional
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+            dirLight.position.set(15, 15, 30);
+            scene.add(dirLight);
+
+            // --- GRIDS E EIXOS DO CENÁRIO ---
+            let gridXY, gridXZ, gridYZ;
+
+            function buildGrids() {
+                if (gridXY) scene.remove(gridXY);
+                if (gridXZ) scene.remove(gridXZ);
+                if (gridYZ) scene.remove(gridYZ);
+
+                const gridColorCenter = 0x475569;
+                const gridColorGrid = 0x1e293b;
+
+                // Grid XY (Parede de Fundo perpendicular a Z)
+                gridXY = new THREE.GridHelper(
+                    30,
+                    15,
+                    gridColorCenter,
+                    gridColorGrid,
+                );
+                gridXY.rotation.x = Math.PI / 2;
+                gridXY.position.z = 0; // Posicionado no fundo da cena
+                scene.add(gridXY);
+
+                // Grid XZ (Chão Horizontal perpendicular a Y)
+                gridXZ = new THREE.GridHelper(
+                    30,
+                    30,
+                    gridColorCenter,
+                    gridColorGrid,
+                );
+                gridXZ.position.y = -15; // Posicionado na parte inferior
+                //scene.add(gridXZ);
+
+                // Grid YZ (Parede Lateral perpendicular a X)
+                gridYZ = new THREE.GridHelper(
+                    30,
+                    30,
+                    gridColorCenter,
+                    gridColorGrid,
+                );
+                gridYZ.position.x = 0; // Posicionado na lateral esquerda
+                gridYZ.rotation.z = 0;
+                //scene.add(gridYZ);
+            }
+
+            // Criar grids inicialmente
+            buildGrids();
+
+            // Eixos Principais Refinados
+
+            // Eixo X (Vermelho) - Direita
+            scene.add(
+                new THREE.ArrowHelper(
+                    new THREE.Vector3(1, 0, 0),
+                    new THREE.Vector3(0, 0, 0),
+                    15,
+                    0xef4444,
+                    0.8,
+                    0.4,
+                ),
+            );
+
+            // Eixo X (Vermelho) - Esquerda
+            scene.add(
+                new THREE.ArrowHelper(
+                    new THREE.Vector3(-1, 0, 0),
+                    new THREE.Vector3(0, 0, 0),
+                    15,
+                    0xef4444,
+                    0.8,
+                    0.4,
+                ),
+            );
+
+            // Eixo Y (Verde) - Cima
+            scene.add(
+                new THREE.ArrowHelper(
+                    new THREE.Vector3(0, 1, 0),
+                    new THREE.Vector3(0, 0, 0),
+                    15,
+                    0x22c55e,
+                    0.8,
+                    0.4,
+                ),
+            );
+
+            // Eixo Y (Verde) - Baixo
+            scene.add(
+                new THREE.ArrowHelper(
+                    new THREE.Vector3(0, -1, 0),
+                    new THREE.Vector3(0, 0, 0),
+                    15,
+                    0x22c55e,
+                    0.8,
+                    0.4,
+                ),
+            );
+
+            // EIXO Z EM EVIDÊNCIA (Azul) - Vindo para fora da tela
+            const zAxisArrowUpper = new THREE.ArrowHelper(
+                new THREE.Vector3(0, 0, 1),
+                new THREE.Vector3(0, 0, 0),
+                15,
+                0x3b82f6,
+                1.2,
+                0.6,
+            );
+            const zAxisArrowLower = new THREE.ArrowHelper(
+                new THREE.Vector3(0, 0, -1),
+                new THREE.Vector3(0, 0, 0),
+                15,
+                0x3b82f6,
+                1.0,
+                0.5,
+            );
+
+            scene.add(zAxisArrowUpper);
+            scene.add(zAxisArrowLower);
+
+            // --- CORPO RÍGIDO (DISCO NO PLANO XY) ---
+
+            // Disco translúcido (paralelo ao plano XY)
+            const discGeometry = new THREE.CylinderGeometry(14, 14, 0.15, 64);
+            const discMaterial = new THREE.MeshPhysicalMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.15,
+                roughness: 0.1,
+                metalness: 0.2,
+                transmission: 0.6,
+                ior: 1.2,
+            });
+            const disc = new THREE.Mesh(discGeometry, discMaterial);
+            // Rotacionamos em X por 90 graus para deitar o cilindro no plano XY (alinhando seu eixo com Z)
+            disc.rotation.x = Math.PI / 2;
+            scene.add(disc);
+
+            // Anel de contorno do disco
+            const ringGeo = new THREE.RingGeometry(14.1, 14.2, 64);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: 0x0284c7,
+                transparent: true,
+                opacity: 0.3,
+                side: THREE.DoubleSide,
+            });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.position.z = 0.08;
+            scene.add(ring);
+
+            // Grupo giratório do corpo rígido
+            const rigidBodyGroup = new THREE.Group();
+            scene.add(rigidBodyGroup);
+
+            // Linhas de simetria do corpo rígido (Cruzeta slate no plano XY)
+            const crossGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(-14, 0, 0.1),
+                new THREE.Vector3(14, 0, 0.1),
+                new THREE.Vector3(0, -14, 0.1),
+                new THREE.Vector3(0, 14, 0.1),
+            ]);
+            const crossMat = new THREE.LineBasicMaterial({
+                color: 0x64748b,
+                transparent: true,
+                opacity: 0.6,
+            });
+            const crossLines = new THREE.LineSegments(crossGeo, crossMat);
+            rigidBodyGroup.add(crossLines);
+
+            // --- SISTEMA DINÂMICO DE PONTOS ---
+            let pointObjects = [];
+
+            function createPoint3D(data) {
+                // Esfera marcadora
+                const sphereGeo = new THREE.SphereGeometry(0.4, 32, 32);
+                const sphereMat = new THREE.MeshPhongMaterial({
+                    color: data.color,
+                    shininess: 100,
+                    specular: 0xffffff,
+                });
+                const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+                rigidBodyGroup.add(sphere);
+
+                // Trajetória circular da órbita no plano XY
+                const trackGeo = new THREE.BufferGeometry();
+                const trackPoints = [];
+                for (let i = 0; i <= 64; i++) {
+                    const a = (i / 64) * Math.PI * 2;
+                    trackPoints.push(
+                        new THREE.Vector3(
+                            data.r * Math.cos(a),
+                            data.r * Math.sin(a),
+                            0,
+                        ),
+                    );
+                }
+                trackGeo.setFromPoints(trackPoints);
+                const trackMat = new THREE.LineBasicMaterial({
+                    color: data.color,
+                    transparent: true,
+                    opacity: 0.4,
+                });
+                const track = new THREE.Line(trackGeo, trackMat);
+                scene.add(track);
+
+                // Vetor de Velocidade (Seta Tangencial)
+                const arrow = new THREE.ArrowHelper(
+                    new THREE.Vector3(0, 1, 0),
+                    new THREE.Vector3(0, 0, 0),
+                    1,
+                    data.color,
+                );
+                scene.add(arrow);
+
+                return { sphere, track, arrow };
+            }
+
+            function initPoints() {
+                pointsData.forEach((data) => {
+                    const meshes = createPoint3D(data);
+                    pointObjects.push({ data, ...meshes });
+                });
+            }
+
+            function updateTrackGeometry(trackLine, r) {
+                const trackPoints = [];
+                for (let i = 0; i <= 64; i++) {
+                    const a = (i / 64) * Math.PI * 2;
+                    trackPoints.push(
+                        new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), 0),
+                    );
+                }
+                trackLine.geometry.setFromPoints(trackPoints);
+            }
+
+            function removePoint3D(obj) {
+                rigidBodyGroup.remove(obj.sphere);
+                scene.remove(obj.track);
+                scene.remove(obj.arrow);
+
+                obj.sphere.geometry.dispose();
+                obj.sphere.material.dispose();
+                obj.track.geometry.dispose();
+                obj.track.material.dispose();
+            }
+
+            // --- PAINEL DE CONTROLES DO USUÁRIO ---
+            const omegaSlider = document.getElementById("omegaSlider");
+            const omegaDisplay = document.getElementById("omegaDisplay");
+            const togglePlayBtn = document.getElementById("togglePlayBtn");
+            const resetCamBtn = document.getElementById("resetCamBtn");
+            const pointsTableBody = document.getElementById("pointsTableBody");
+            const addPointBtn = document.getElementById("addPointBtn");
+            const noPointsWarning = document.getElementById("noPointsWarning");
+
+            function renderPointsPanel() {
+                if (pointObjects.length === 0) {
+                    pointsTableBody.innerHTML = "";
+                    noPointsWarning.classList.remove("hidden");
+                    return;
+                }
+                noPointsWarning.classList.add("hidden");
+
+                let tableHTML = "";
+                pointObjects.forEach((obj, idx) => {
+                    const v = Math.abs(omega * obj.data.r);
+                    tableHTML += `
+                <tr class="hover:bg-slate-800/30 transition-all">
+                    <td class="py-3.5 pr-2 font-bold flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full inline-block border border-slate-700 shadow-sm" style="background-color: ${obj.data.colorHex}"></span>
+                        <span class="text-slate-200">${obj.data.id}</span>
+                    </td>
+                    <td class="py-3.5 px-2">
+                        <div class="flex items-center gap-3">
+                            <input type="range" min="1" max="14" step="0.2" value="${obj.data.r}"
+                                class="w-full h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500"
+                                oninput="onRadiusChange(${idx}, this.value)">
+                            <span class="font-mono text-xs text-slate-400 w-12 text-right">${obj.data.r.toFixed(1)}m</span>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-2 text-right font-mono font-bold" style="color: ${obj.data.colorHex}">
+                        ${v.toFixed(1)} m/s
+                    </td>
+                    <td class="py-3.5 pl-2 text-center">
+                        <button onclick="removePoint(${idx})" class="text-slate-400 hover:text-red-400 hover:bg-slate-800 p-2 rounded-xl transition-all" title="Remover ponto">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </td>
+                </tr>
+            `;
+                });
+                pointsTableBody.innerHTML = tableHTML;
+            }
+
+            window.onRadiusChange = function (index, value) {
+                const val = parseFloat(value);
+                const obj = pointObjects[index];
+                obj.data.r = val;
+
+                updateTrackGeometry(obj.track, val);
+                updatePhysics(0);
+                renderPointsPanel();
+            };
+
+            window.removePoint = function (index) {
+                const obj = pointObjects[index];
+                removePoint3D(obj);
+                pointObjects.splice(index, 1);
+                renderPointsPanel();
+            };
+
+            addPointBtn.addEventListener("click", () => {
+                pointCounter++;
+                const hue = Math.random() * 360;
+                const colorHex = `hsl(${hue}, 85%, 55%)`;
+
+                const tempColor = new THREE.Color();
+                tempColor.setHSL(hue / 360, 0.85, 0.55);
+                const color = tempColor.getHex();
+
+                const r = 3 + Math.random() * 10;
+
+                const newData = {
+                    id: `P${pointCounter}`,
+                    r: parseFloat(r.toFixed(1)),
+                    color: color,
+                    colorHex: colorHex,
+                    offsetAngle: Math.random() * Math.PI * 2,
+                };
+
+                const meshes = createPoint3D(newData);
+                pointObjects.push({ data: newData, ...meshes });
+
+                updatePhysics(0);
+                renderPointsPanel();
+            });
+
+            omegaSlider.addEventListener("input", (e) => {
+                omega = parseFloat(e.target.value);
+                omegaDisplay.textContent = omega.toFixed(1);
+                updatePhysics(0);
+                renderPointsPanel();
+            });
+
+            togglePlayBtn.addEventListener("click", () => {
+                isPlaying = !isPlaying;
+                togglePlayBtn.textContent = isPlaying
+                    ? "Pausar Simulação"
+                    : "Retomar Simulação";
+                togglePlayBtn.className = isPlaying
+                    ? "flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-md shadow-blue-500/10 hover:shadow-blue-500/20 active:scale-[0.98] text-sm"
+                    : "flex-1 bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-md shadow-orange-500/10 hover:shadow-orange-500/20 active:scale-[0.98] text-sm";
+            });
+
+            resetCamBtn.addEventListener("click", alignCameraToZ);
+
+            window.addEventListener("resize", () => {
+                const width = container.clientWidth;
+                const height = container.clientHeight;
+                renderer.setSize(width, height);
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+            });
+
+            // --- FISICA DOS PONTOS E VETORES ---
+            function updatePhysics(dt) {
+                // Rotaciona o grupo em torno do Eixo Z (profundidade)
+                currentAngle += omega * dt;
+                rigidBodyGroup.rotation.z = currentAngle;
+
+                pointObjects.forEach((obj) => {
+                    const r = obj.data.r;
+                    const localAngle = obj.data.offsetAngle;
+                    const globalAngle = currentAngle + localAngle;
+
+                    // Coordenadas globais no plano XY (com uma leve folga em Z para sobreposição)
+                    const posX = r * Math.cos(globalAngle);
+                    const posY = r * Math.sin(globalAngle);
+
+                    // Posiciona a esfera dentro do grupo rotacionado
+                    obj.sphere.position.set(
+                        r * Math.cos(localAngle),
+                        r * Math.sin(localAngle),
+                        0.15,
+                    );
+
+                    // Cálculo da velocidade linear
+                    const vMag = Math.abs(omega * r);
+
+                    // Direção tangente ao movimento orbital no plano XY
+                    const dirSign = omega >= 0 ? 1 : -1;
+                    const tangAngle = globalAngle + Math.PI / 2;
+
+                    const dirX = Math.cos(tangAngle) * dirSign;
+                    const dirY = Math.sin(tangAngle) * dirSign;
+
+                    const direction = new THREE.Vector3(
+                        dirX,
+                        dirY,
+                        0,
+                    ).normalize();
+                    const origin = new THREE.Vector3(posX, posY, 0.15);
+
+                    // Atualização proporcional do ArrowHelper (clamped para evitar deformações)
+                    if (vMag > 0.02) {
+                        obj.arrow.visible = true;
+                        obj.arrow.position.copy(origin);
+                        obj.arrow.setDirection(direction);
+
+                        const arrowLength = vMag * VECTOR_SCALE;
+                        const headLength = Math.min(0.4, arrowLength * 0.2);
+                        const headWidth = Math.min(0.28, arrowLength * 0.15);
+
+                        obj.arrow.setLength(arrowLength, headLength, headWidth);
+                    } else {
+                        obj.arrow.visible = false;
+                    }
+                });
+            }
+
+            // --- LOOP PRINCIPAL ---
+            window.onload = function () {
+                initPoints();
+                renderPointsPanel();
+
+                lastTime = performance.now();
+
+                function animate(timestamp) {
+                    requestAnimationFrame(animate);
+
+                    const dt = (timestamp - lastTime) / 1000;
+                    lastTime = timestamp;
+
+                    if (isPlaying) {
+                        updatePhysics(dt);
+
+                        // Atualiza velocidades de forma otimizada na tabela
+                        pointObjects.forEach((obj, idx) => {
+                            const vDisplay = document.querySelector(
+                                `#pointsTableBody tr:nth-child(${idx + 1}) td:nth-child(3)`,
+                            );
+                            if (vDisplay) {
+                                const v = Math.abs(omega * obj.data.r);
+                                vDisplay.textContent = `${v.toFixed(1)} m/s`;
+                            }
+                        });
+                    }
+
+                    controls.update();
+                    renderer.render(scene, camera);
+                }
+
+                animate(performance.now());
+            };
+        </script>
+    </body>
+</html>
